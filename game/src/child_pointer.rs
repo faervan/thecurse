@@ -18,7 +18,6 @@ pub fn instance_ready_insert_child_pointer<T: ChildEntityPointer>(
 ) {
     let mut current = vec![event.entity];
 
-    // Search for an [`AnimationPlayer`] and assume the first one found is the armature we want
     'outer: loop {
         if current.is_empty() {
             break;

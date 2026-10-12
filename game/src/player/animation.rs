@@ -1,6 +1,9 @@
 use dreamgame_core::player::PLAYER_MOVEMENT_SPEED;
 
-use crate::{player::character_asset::PlayerCharacterHandle, prelude::*};
+use crate::{
+    player::character_asset::{PlayerAnimationLabel, PlayerCharacterAnimations},
+    prelude::*,
+};
 
 pub(super) fn plugin(app: &mut App) {
     app.add_systems(
@@ -13,15 +16,8 @@ pub(super) fn plugin(app: &mut App) {
 #[reflect(Component)]
 pub struct PlayerAnimationController {
     animation_player: Entity,
-    current: PlayerAnimation,
-    next: Option<PlayerAnimation>,
-}
-
-#[derive(Reflect, Default, Debug, Clone, Copy, PartialEq, Eq)]
-enum PlayerAnimation {
-    #[default]
-    Idle,
-    Running,
+    current: PlayerAnimationLabel,
+    next: Option<PlayerAnimationLabel>,
 }
 
 impl ChildEntityPointer for PlayerAnimationController {
@@ -35,25 +31,28 @@ impl PlayerAnimationController {
     pub fn new(animation_player: Entity) -> Self {
         Self {
             animation_player,
-            current: PlayerAnimation::default(),
+            current: PlayerAnimationLabel::default(),
             next: None,
         }
     }
 
     pub fn set_to_idle(&mut self) {
-        self.next = Some(PlayerAnimation::Idle);
+        self.next = Some(PlayerAnimationLabel::Idle);
     }
 
     pub fn set_to_running(&mut self) {
-        self.next = Some(PlayerAnimation::Running);
+        self.next = Some(PlayerAnimationLabel::Running);
     }
 }
 
-const MOVEMENT_ANIMATION_SPEED: f32 = 1. + PLAYER_MOVEMENT_SPEED * 0.1;
+// Whatever that is.
+pub(super) const MOVEMENT_ANIMATION_SPEED: f32 = 1. + PLAYER_MOVEMENT_SPEED * 0.1;
+
 fn update_player_animations(
-    character: Res<PlayerCharacterHandle>,
+    character: Res<PlayerCharacterAnimations>,
     controllers: Query<&mut PlayerAnimationController>,
-    mut animation_players: Query<(&mut AnimationTransitions, &mut AnimationPlayer)>,
+    mut graphs: ResMut<Assets<AnimationGraph>>,
+    mut animation_players: Query<(&AnimationGraphHandle, &mut AnimationPlayer)>,
 ) {
     for mut controller in controllers {
         let next = controller.next.take();
@@ -61,24 +60,48 @@ fn update_player_animations(
             && next != controller.current
         {
             controller.current = next;
-            if let Ok((mut transitions, mut player)) =
-                animation_players.get_mut(controller.animation_player)
+            if let Ok((graph_handle, _)) = animation_players.get(controller.animation_player)
+                && let Some(mut graph) = graphs.get_mut(graph_handle)
             {
-                match next {
-                    PlayerAnimation::Idle => {
-                        transitions
-                            .play(&mut player, character.idle, Duration::from_millis(100))
-                            .set_speed(0.5)
-                            .repeat();
-                    }
-                    PlayerAnimation::Running => {
-                        transitions
-                            .play(&mut player, character.running, Duration::from_millis(100))
-                            .set_speed(MOVEMENT_ANIMATION_SPEED)
-                            .repeat();
+                for (index, animation_node_index) in character.animations.iter().enumerate() {
+                    let Some(animation_node) = graph.get_mut(*animation_node_index) else {
+                        continue;
+                    };
+                    match next {
+                        PlayerAnimationLabel::Idle => {
+                            set_mask(
+                                index,
+                                PlayerAnimationLabel::Idle,
+                                PlayerCharacterAnimations::FULL_MASK as u64,
+                                animation_node,
+                            );
+                        }
+                        PlayerAnimationLabel::Running => {
+                            set_mask(
+                                index,
+                                PlayerAnimationLabel::Running,
+                                PlayerCharacterAnimations::FULL_MASK as u64,
+                                animation_node,
+                            );
+                        }
                     }
                 }
             }
         }
+
+    }
+}
+
+#[inline]
+fn set_mask(
+    index: usize,
+    animation: PlayerAnimationLabel,
+    mask: u64,
+    node: &mut AnimationGraphNode,
+) {
+    if index == animation as usize {
+        node.mask &= !mask;
+    } else {
+        node.mask |= mask;
     }
 }

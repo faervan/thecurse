@@ -1,6 +1,9 @@
 use dreamgame_core::player::PLAYER_MOVEMENT_SEND_INTERVAL;
 
-use crate::{player::animation::PlayerAnimationController, prelude::*};
+use crate::{
+    player::{animation::PlayerAnimationController, character_asset::instance_ready_setup_masks},
+    prelude::*,
+};
 
 mod animation;
 mod character_asset;
@@ -103,6 +106,7 @@ impl PlayerCharacter {
             #PlayerCharacter
             WorldAssetRoot("models/Player.glb#Scene0")
             on(instance_ready_insert_child_pointer::<PlayerAnimationController>)
+            on(instance_ready_setup_masks)
         }
     }
 }
