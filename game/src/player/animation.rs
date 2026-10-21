@@ -17,6 +17,8 @@ pub(super) fn plugin(app: &mut App) {
 pub struct PlayerAnimationController {
     animation_player: Entity,
     current: PlayerAnimationLabel,
+    weight_fade: Timer,
+    last: Option<PlayerAnimationLabel>,
     next: Option<PlayerAnimationLabel>,
 }
 
@@ -32,6 +34,8 @@ impl PlayerAnimationController {
         Self {
             animation_player,
             current: PlayerAnimationLabel::default(),
+            weight_fade: Timer::new(Duration::from_millis(100), TimerMode::Once),
+            last: None,
             next: None,
         }
     }
@@ -49,6 +53,7 @@ impl PlayerAnimationController {
 pub(super) const MOVEMENT_ANIMATION_SPEED: f32 = 1. + PLAYER_MOVEMENT_SPEED * 0.1;
 
 fn update_player_animations(
+    time: Res<Time>,
     character: Res<PlayerCharacterAnimations>,
     controllers: Query<&mut PlayerAnimationController>,
     mut graphs: ResMut<Assets<AnimationGraph>>,
@@ -59,6 +64,7 @@ fn update_player_animations(
         if let Some(next) = next
             && next != controller.current
         {
+            controller.last = Some(controller.current);
             controller.current = next;
             if let Ok((graph_handle, _)) = animation_players.get(controller.animation_player)
                 && let Some(mut graph) = graphs.get_mut(graph_handle)
@@ -67,41 +73,53 @@ fn update_player_animations(
                     let Some(animation_node) = graph.get_mut(*animation_node_index) else {
                         continue;
                     };
-                    match next {
-                        PlayerAnimationLabel::Idle => {
-                            set_mask(
-                                index,
-                                PlayerAnimationLabel::Idle,
-                                PlayerCharacterAnimations::FULL_MASK as u64,
-                                animation_node,
-                            );
-                        }
-                        PlayerAnimationLabel::Running => {
-                            set_mask(
-                                index,
-                                PlayerAnimationLabel::Running,
-                                PlayerCharacterAnimations::FULL_MASK as u64,
-                                animation_node,
-                            );
+                    let mask = PlayerCharacterAnimations::FULL_MASK as u64;
+                    if Some(index) == controller.last.map(|i| i as _) || index == next as usize {
+                        animation_node.mask &= !mask;
+                    } else {
+                        animation_node.mask |= mask;
+                    }
+                }
+            }
+            controller.weight_fade.reset();
+        }
+
+        if !controller.weight_fade.is_finished() {
+            controller.weight_fade.tick(time.delta());
+
+            if let Ok((_, mut player)) = animation_players.get_mut(controller.animation_player) {
+                if let Some(last) = controller.last
+                    && let Some(animation) =
+                        player.animation_mut(character.animations[last as usize])
+                {
+                    animation.set_weight(1. - controller.weight_fade.fraction());
+                }
+
+                if let Some(animation) =
+                    player.animation_mut(character.animations[controller.current as usize])
+                {
+                    animation.set_weight(controller.weight_fade.fraction());
+                }
+            }
+
+            if controller.weight_fade.just_finished() {
+                controller.last = None;
+                if let Ok((graph_handle, _)) = animation_players.get(controller.animation_player)
+                    && let Some(mut graph) = graphs.get_mut(graph_handle)
+                {
+                    for (index, animation_node_index) in character.animations.iter().enumerate() {
+                        let Some(animation_node) = graph.get_mut(*animation_node_index) else {
+                            continue;
+                        };
+                        let mask = PlayerCharacterAnimations::FULL_MASK as u64;
+                        if index == controller.current as usize {
+                            animation_node.mask &= !mask;
+                        } else {
+                            animation_node.mask |= mask;
                         }
                     }
                 }
             }
         }
-
-    }
-}
-
-#[inline]
-fn set_mask(
-    index: usize,
-    animation: PlayerAnimationLabel,
-    mask: u64,
-    node: &mut AnimationGraphNode,
-) {
-    if index == animation as usize {
-        node.mask &= !mask;
-    } else {
-        node.mask |= mask;
     }
 }

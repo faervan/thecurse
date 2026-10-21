@@ -138,6 +138,7 @@ pub(super) fn instance_ready_setup_masks(
             });
 
     let mut animation_graph = AnimationGraph::new();
+    // Should this be add_blend? or an additive blend node?
     let blend_node = animation_graph.add_blend(1.0, animation_graph.root);
 
     let clips = [&player_character.idle_clip, &player_character.run_clip];
