@@ -12,7 +12,12 @@ pub(super) fn plugin(app: &mut App) {
 }
 
 fn build_main_menu(mut commands: Commands) {
-    commands.spawn((Camera2d, IsDefaultUiCamera, DespawnOnExit(AppState::Menu)));
+    commands.spawn((
+        Camera2d,
+        IsDefaultUiCamera,
+        UiPickingCamera,
+        DespawnOnExit(AppState::Menu),
+    ));
 
     commands.spawn((
         root_node(
@@ -27,13 +32,13 @@ fn build_main_menu(mut commands: Commands) {
         children![
             button(
                 "Play",
-                |_: On<Pointer<Click>>, mut next_state: ResMut<NextState<AppState>>| {
+                |_: On<Activate>, mut next_state: ResMut<NextState<AppState>>| {
                     next_state.set(AppState::Game);
                 }
             ),
             button(
                 "Quit",
-                |_: On<Pointer<Click>>, mut exit: MessageWriter<AppExit>| {
+                |_: On<Activate>, mut exit: MessageWriter<AppExit>| {
                     exit.write(AppExit::Success);
                 }
             )
@@ -90,11 +95,10 @@ fn container(
     )
 }
 
-fn button<A, E, B, M>(text: impl ToString, action: A) -> impl Bundle
+fn button<A, E, M>(text: impl ToString, action: A) -> impl Bundle
 where
     E: EntityEvent,
-    B: Bundle,
-    A: IntoObserverSystem<E, B, M>,
+    A: IntoObserverSystem<E, M>,
 {
     let text = text.to_string();
     let action = IntoObserverSystem::into_system(action);
@@ -111,7 +115,9 @@ where
             parent
                 .spawn((
                     Name::new("Button {text} inner"),
-                    Button,
+                    bevy::ui_widgets::Button,
+                    Hovered::default(),
+                    Pickable::default(),
                     Node {
                         padding: UiRect::axes(px(15), px(5)),
                         ..Default::default()

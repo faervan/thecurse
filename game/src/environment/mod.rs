@@ -55,17 +55,14 @@ pub fn rasterized_grid_obj_scene(
         Mesh3d(mesh)
         MeshMaterial3d::<StandardMaterial>(material)
         Children [
-            (
-                @RasterizedGridCollider
-                Transform {
-                    translation: {Vec3::ZERO - mesh_offset}
-                }
-                PhysicsPickable
-            ),
-            (
-                point_light_obj_scene()
-                Transform::from_xyz(5., 3., 3.)
-            )
+            @RasterizedGridCollider
+            Transform {
+                translation: {Vec3::ZERO - mesh_offset}
+            }
+            PhysicsPickable
+            --
+            @point_light_obj_scene()
+            Transform::from_xyz(5., 3., 3.)
         ]
     })
 }

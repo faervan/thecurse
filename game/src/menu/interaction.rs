@@ -12,13 +12,18 @@ pub struct ButtonInteraction {
 }
 
 fn button_interaction(
-    query: Query<(&Interaction, &ButtonInteraction, &mut BackgroundColor), Changed<Interaction>>,
+    query: Query<(
+        &Hovered,
+        Has<Pressed>,
+        &ButtonInteraction,
+        &mut BackgroundColor,
+    )>,
 ) {
-    for (interaction, button, mut color) in query {
-        match interaction {
-            Interaction::None => color.0 = button.normal,
-            Interaction::Hovered => color.0 = button.hovered,
-            Interaction::Pressed => color.0 = button.pressed,
+    for (is_hovered, is_pressed, button, mut color) in query {
+        match (is_hovered.0, is_pressed) {
+            (_, true) => color.0 = button.pressed,
+            (false, false) => color.0 = button.normal,
+            (true, false) => color.0 = button.hovered,
         }
     }
 }

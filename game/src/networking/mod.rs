@@ -215,7 +215,7 @@ fn tick_udp(
                     .id();
                 debug!("Connected as {id}, {entity}");
                 commands.insert_resource(ConnectionInfo::new(id, entity, state));
-                commands.set_state_if_neq(Connected(true));
+                commands.set_state_if_different(Connected(true));
             }
             MsgToClient::EnvironmentObj { kind, translation } => match kind {
                 EnvironmentObj::RasterizedGrid => {

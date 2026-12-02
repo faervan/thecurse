@@ -15,30 +15,28 @@ mini_udp = "0.6"
 # mini_udp.git = "https://codeberg.org/faervan/mini_udp.git"
 
 # Bevy & plugins
-bevy = { version = "0.19", default-features = false, features = [
+bevy = { version = "0.20", default-features = false, features = [
   "default_app",
   "scene",
   "serialize",
 ] }
-avian3d = { version = "0.7", default-features = false, features = [
+avian3d = { version = "0.8", default-features = false, features = [
   # Default
   "3d",
-  "f32",
   "parry-f32",
   "parallel",
   # Non-default
-  "simd",
   "serialize",
 ] }
-bevy_enhanced_input = "0.26"
-bevy_skein.version = "0.6"
-vleue_navigator = { version = "0.16", default-features = false, features = [
+bevy_enhanced_input = "0.27"
+bevy_skein.version = "0.7"
+vleue_navigator = { version = "0.17", default-features = false, features = [
   "avian3d",
   "detailed-layers",
 ] }
-bevy_hanabi = { version = "0.19", default-features = false, features = ["3d"] }
-bevy_easings = "0.19"
-bevy-inspector-egui.version = "0.37"
+bevy_hanabi = { version = "0.20", default-features = false, features = ["3d"] }
+bevy_easings = "0.20"
+bevy-inspector-egui.version = "0.38"
 
 # Logging
 # Set max log levels. This helps avoid unwanted low-severity log spam, which can affect performance.

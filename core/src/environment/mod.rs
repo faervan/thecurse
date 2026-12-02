@@ -16,7 +16,7 @@ impl RasterizedGridCollider {
     fn scene() -> impl Scene {
         bsn! {
             #RasterizedGridCollider
-            template_value(RigidBody::Static)
+            RigidBody::Static
             Collider::cuboid(100., 1., 100.)
             CollisionLayers::new(GameLayer::ENVIRONMENT, GameLayer::all())
             Transform::from_xyz(0., -0.5, 0.)
@@ -33,7 +33,7 @@ impl RockCollider {
     fn scene() -> impl Scene {
         bsn! {
             #RockCollider
-            template_value(RigidBody::Static)
+            RigidBody::Static
             Collider::cuboid(5., 5., 5.)
             CollisionLayers::new(GameLayer::ENVIRONMENT, GameLayer::all())
         }

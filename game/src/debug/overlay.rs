@@ -28,18 +28,15 @@ fn build_overlay(mut commands: Commands) {
             flex_direction: FlexDirection::Column,
             padding: UiRect::axes(px(20), px(10)),
         }
-        template_value(DespawnOnExit(AppState::Game))
+        DespawnOnExit::<AppState>(AppState::Game)
         Children [
-            (
-               Name::new("Connection info overlay")
-               ConnectionDebugText
-               text_block()
-            ),
-            (
-               Name::new("Player info overlay")
-               PlayerDebugText
-               text_block()
-            )
+           Name::new("Connection info overlay")
+           ConnectionDebugText
+           @text_block()
+           --
+           Name::new("Player info overlay")
+           PlayerDebugText
+           @text_block()
         ]
     });
 }

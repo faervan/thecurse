@@ -72,7 +72,7 @@ impl Client {
             Name::new(format!("Player #{}", self.id.0))
             Player
             Transform::from_translation(Vec3::from_array(self.state.translation))
-            template_value(self)
+            self
         }
     }
 

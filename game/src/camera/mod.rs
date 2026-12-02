@@ -95,11 +95,11 @@ fn spawn_camera(mut commands: Commands, settings: Res<CameraControllerSettings>)
     commands.spawn_scene(bsn! {
         #GameCamera
         CameraControllerAnchor
-        template_value(ShapeCaster::default()
+        ShapeCaster::default()
             .with_max_distance(0.)
             .with_max_hits(1)
-            .with_query_filter(SpatialQueryFilter::from_mask(GameLayer::ENVIRONMENT)))
-        template_value(DespawnOnExit(Connected(true)))
+            .with_query_filter(SpatialQueryFilter::from_mask(GameLayer::ENVIRONMENT))
+        DespawnOnExit::<Connected>(Connected(true))
         Visibility::Visible
         Transform::from_translation(anchor)
         Children [
@@ -109,7 +109,7 @@ fn spawn_camera(mut commands: Commands, settings: Res<CameraControllerSettings>)
             IsDefaultUiCamera
             DepthPrepass
             Bloom::NATURAL
-            template_value(camera_pos)
+            camera_pos
         ]
     });
 }
