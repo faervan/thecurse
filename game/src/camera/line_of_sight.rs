@@ -14,37 +14,40 @@ pub(super) fn enforce(
     settings: Res<CameraControllerSettings>,
     // mut player: Query<&mut Visibility, With<MainCharacterM>>,
 ) {
-    anchor.0.max_distance = camera.3.distance;
-    if let Ok(direction) = Dir3::new(camera.0.translation - camera.3.origin) {
-        anchor.0.direction = direction;
-        anchor.0.shape_rotation = camera.0.rotation * Quat::from_axis_angle(Vec3::Y, PI / 2.);
+    let (caster, hits) = &mut *anchor;
+    let (camera_pos, camera_global_pos, camera_projection, controller) = &mut *camera;
+
+    caster.max_distance = controller.distance;
+    if let Ok(direction) = Dir3::new(camera_pos.translation - controller.origin) {
+        caster.direction = direction;
+        caster.shape_rotation = camera_pos.rotation * Quat::from_axis_angle(Vec3::Y, PI / 2.);
     }
 
-    if camera.2.is_changed()
-        && let Projection::Perspective(projection) = &*camera.2
+    if camera_projection.is_changed()
+        && let Projection::Perspective(projection) = &**camera_projection
     {
         let height = 2. * projection.near * ops::tan(projection.fov * 0.5);
         let width = height * projection.aspect_ratio;
-        anchor.0.shape = Collider::cuboid(width * 2., height * 2., 2.);
+        caster.shape = Collider::cuboid(width * 2., height * 2., 2.);
     }
 
-    if let Some(hit) = anchor.1.first() {
+    if let Some(hit) = hits.first() {
         if hit.distance == 0. {
             if spatial_query
                 .cast_shape(
-                    &anchor.0.shape,
-                    camera.1.translation(),
-                    Quat::from_rotation_arc(Vec3::Z, hit.point1 - camera.1.translation())
+                    &caster.shape,
+                    camera_global_pos.translation(),
+                    Quat::from_rotation_arc(Vec3::Z, hit.point1 - camera_global_pos.translation())
                         * Quat::from_axis_angle(Vec3::Y, PI / 2.),
-                    Dir3::new_unchecked((hit.point1 - camera.1.translation()).normalize()),
+                    Dir3::new_unchecked((hit.point1 - camera_global_pos.translation()).normalize()),
                     &ShapeCastConfig::default()
-                        .with_max_distance((hit.point1 - camera.1.translation()).length()),
+                        .with_max_distance((hit.point1 - camera_global_pos.translation()).length()),
                     &SpatialQueryFilter::from_mask(GameLayer::ENVIRONMENT),
                 )
                 .is_none_or(|hit| hit.distance == 0.)
             {
-                camera.0.translation = Vec3::ZERO;
-                camera.3.origin = camera.0.rotation * Vec3::NEG_Z;
+                camera_pos.translation = Vec3::ZERO;
+                controller.origin = camera_pos.rotation * Vec3::NEG_Z;
                 // if let Ok(mut visibility) = player.single_mut()
                 //     && *visibility != Visibility::Hidden
                 // {
@@ -53,19 +56,20 @@ pub(super) fn enforce(
             }
             return;
         }
-        camera.0.translation = (camera.0.translation - camera.3.origin).normalize() * hit.distance;
-        camera.3.origin = Vec3::ZERO;
+        camera_pos.translation =
+            (camera_pos.translation - controller.origin).normalize() * hit.distance;
+        controller.origin = Vec3::ZERO;
         // if let Ok(mut visibility) = player.single_mut()
         //     && *visibility != Visibility::Visible
         // {
         //     *visibility = Visibility::Visible;
         // }
-    } else if camera.0.translation.length() < camera.3.distance {
-        let direction = (camera.0.translation - camera.3.origin).normalize();
-        camera.0.translation = (camera.0.translation
-            + direction * camera.3.distance * time.delta_secs() * settings.zoom_recovery_speed)
-            .clamp_length_max(camera.3.distance);
-        camera.3.origin = Vec3::ZERO;
+    } else if camera_pos.translation.length() < controller.distance {
+        let direction = (camera_pos.translation - controller.origin).normalize();
+        camera_pos.translation = (camera_pos.translation
+            + direction * controller.distance * time.delta_secs() * settings.zoom_recovery_speed)
+            .clamp_length_max(controller.distance);
+        controller.origin = Vec3::ZERO;
         // if let Ok(mut visibility) = player.single_mut()
         //     && *visibility != Visibility::Visible
         // {
