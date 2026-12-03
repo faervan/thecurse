@@ -11,19 +11,20 @@ pub(super) fn zoom(
     mut camera: Single<(&mut Transform, &mut CameraController)>,
 ) {
     for scroll in wheel_event.read() {
+        let (camera_pos, controller) = &mut *camera;
         let y = match scroll.unit {
             MouseScrollUnit::Line => scroll.y,
             MouseScrollUnit::Pixel => scroll.y * settings.touch_scroll_speed,
         };
-        let change = camera.0.translation.normalize() * -y * settings.zoom_speed;
+        let change = camera_pos.translation.normalize() * -y * settings.zoom_speed;
         // The following is needed because else it is possible for pixel values to be big enough
         // for the camera to wrap to the other side
         // It is also needed to prevent scrolling when the player is so close to an obstacle that
         // the camera origin is offset.
-        if camera.0.translation.x.abs() > change.x.abs() {
-            camera.0.translation = (camera.0.translation + change)
+        if camera_pos.translation.x.abs() > change.x.abs() {
+            camera_pos.translation = (camera_pos.translation + change)
                 .clamp_length(settings.distance.start, settings.distance.end);
-            camera.1.distance = camera.0.translation.length();
+            controller.distance = camera_pos.translation.length();
         }
     }
 }
@@ -44,10 +45,11 @@ pub(super) fn rotate(
     }
 
     if mouse_key.pressed(MouseButton::Right) {
+        let (camera_pos, controller) = &mut *camera;
         for motion in move_event.read() {
             let yaw = -motion.delta.x * 0.002 * settings.rotation_speed.x;
             let pitch = -motion.delta.y * 0.002 * settings.rotation_speed.y;
-            let offset_from_origin = camera.0.translation - camera.1.origin;
+            let offset_from_origin = camera_pos.translation - controller.origin;
             let rotation = (
                 // horizontal change
                 Quat::from_axis_angle(Vec3::Y, yaw)
@@ -58,20 +60,20 @@ pub(super) fn rotate(
                         .any_orthogonal_vector(),
                     pitch
                 )
-            ) * camera.0.rotation;
+            ) * camera_pos.rotation;
 
-            let origin = camera.1.origin;
+            let origin = controller.origin;
             let mut direction = rotation * Vec3::Z;
             direction.y = direction
                 .y
                 .clamp(settings.y_range.start, settings.y_range.end);
 
-            if camera.1.origin == Vec3::ZERO {
-                camera.0.translation = direction.normalize() * camera.0.translation.length();
+            if controller.origin == Vec3::ZERO {
+                camera_pos.translation = direction.normalize() * camera_pos.translation.length();
             } else {
-                camera.1.origin = -direction.normalize();
+                controller.origin = -direction.normalize();
             }
-            camera.0.look_at(origin, Vec3::Y);
+            camera_pos.look_at(origin, Vec3::Y);
         }
     }
 }

@@ -87,10 +87,9 @@ impl Default for CameraControllerSettings {
 fn spawn_camera(mut commands: Commands, settings: Res<CameraControllerSettings>) {
     let anchor = Vec3::Y;
     // Direction from anchor to the actual camera entity.
-    let offset = Vec3::new(5., 6., 5.).normalize();
+    let offset = Vec3::new(5., 6., 5.).normalize() * settings.default_distance;
 
-    let camera_pos =
-        Transform::from_translation(offset * settings.default_distance).looking_at(anchor, Vec3::Y);
+    let camera_pos = Transform::from_translation(offset).looking_at(anchor, Vec3::Y);
 
     commands.spawn_scene(bsn! {
         #GameCamera
@@ -103,7 +102,9 @@ fn spawn_camera(mut commands: Commands, settings: Res<CameraControllerSettings>)
         Visibility::Visible
         Transform::from_translation(anchor)
         Children [
-            CameraController
+            CameraController {
+                distance: {offset.length()}
+            }
             Camera3d::default()
             PhysicsPickable
             IsDefaultUiCamera
